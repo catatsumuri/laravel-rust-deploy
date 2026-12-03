@@ -1,0 +1,58 @@
+name: Build ARM64
+
+# 手動実行のみ。
+# push や Pull Request ではビルドを開始しない。
+on:
+    workflow_dispatch:
+
+# ソースコードの取得に必要な読み取り権限のみ付与する。
+permissions:
+    contents: read
+
+jobs:
+    build:
+        # Ubuntu 24.04 の ARM64 ネイティブランナーを使用する。
+        # EC2 t4g.micro と同じアーキテクチャであるため、
+        # クロスコンパイルは必要ない。
+        runs-on: ubuntu-24.04-arm
+
+        steps:
+            # リポジトリからソースコードを取得する。
+            - uses: actions/checkout@v7
+
+            # Rust コンパイラと Cargo をセットアップする。
+            # Cargo.toml では Rust 1.99 以上が要求されている。
+            - uses: dtolnay/rust-toolchain@stable
+
+            # フロントエンドのビルドに必要な Node.js を導入する。
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+
+            # package-lock.json に従って依存パッケージを導入する。
+            - run: npm ci
+
+            # フロントエンドを本番用にビルドする。
+            # 成果物は public/build/ に生成される。
+            - run: npm run build
+
+            # Rust アプリケーションを Release モードでビルドする。
+            # 実行バイナリは target/release/ に生成される。
+            - run: cargo build --release
+
+            # 実行バイナリとアプリケーションのリソースを
+            # デプロイ用の tar.gz ファイルにまとめる。
+            # .env は含めず、設定用テンプレートのみを配布する。
+            - name: Package
+              run: |
+                  tar -czf laravel-rust-arm64.tar.gz \
+                      -C target/release laravel-rust-skeleton \
+                      -C "$GITHUB_WORKSPACE" \
+                      public resources database storage .env.example
+
+            # ビルド成果物を GitHub Actions の Artifacts に保存する。
+            # これによりジョブ終了後もダウンロードできる。
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: laravel-rust-arm64
+                  path: laravel-rust-arm64.tar.gz
