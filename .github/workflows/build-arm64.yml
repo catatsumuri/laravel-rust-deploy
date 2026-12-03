@@ -5,9 +5,10 @@ name: Build ARM64
 on:
     workflow_dispatch:
 
-# ソースコードの取得に必要な読み取り権限のみ付与する。
+# ソースコードの取得とOIDCトークンの発行を許可する。
 permissions:
     contents: read
+    id-token: write
 
 jobs:
     build:
@@ -56,3 +57,17 @@ jobs:
               with:
                   name: laravel-rust-arm64
                   path: laravel-rust-arm64.tar.gz
+
+            # OIDCによってAWSの一時認証情報を取得する。
+            - name: Configure AWS credentials
+              uses: aws-actions/configure-aws-credentials@v6.3.1
+              with:
+                  role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+                  aws-region: ${{ vars.AWS_REGION }}
+
+            # ビルド済み成果物をS3に配信する。
+            # コミットSHAによってリリースを識別する。
+            - name: Upload to S3
+              run: |
+                  aws s3 cp laravel-rust-arm64.tar.gz \
+                      s3://${{ vars.AWS_S3_BUCKET }}/releases/${{ github.sha }}.tar.gz
