@@ -5,15 +5,23 @@ import sky from '../../images/sky.webp';
 
 interface Props {
     laravelVersion: string;
+    message: string;
 }
 
 const docs = 'https://laravel.com/rust/docs';
 
-export default function Welcome({ laravelVersion }: Props) {
+export default function Welcome({ laravelVersion, message }: Props) {	
     return (
         <>
             <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-white text-[#706f6c]">
                 <Terrain />
+
+                <div className="relative z-10 text-center">
+                    <h1 className="text-2xl font-bold">{message}</h1>
+                    <p className="mt-2">
+                        Laravel for Rust v{laravelVersion}
+                    </p>
+                </div>
 
                 <footer className="absolute inset-x-0 bottom-6 flex items-center justify-center gap-4">
                     <img
